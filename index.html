@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件损坏工具</title>
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #141414;
+            --bg-tertiary: #1e1e1e;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1a1;
+            --text-muted: #666;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #22c55e;
+            --border: #2a2a2a;
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg-primary: #fafafa;
+                --bg-secondary: #ffffff;
+                --bg-tertiary: #f5f5f5;
+                --text-primary: #0a0a0a;
+                --text-secondary: #525252;
+                --text-muted: #a1a1a1;
+                --border: #e5e5e5;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 48px 24px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 15px;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 48px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--bg-tertiary);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .drop-zone-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 16px;
+            opacity: 0.5;
+        }
+
+        .drop-zone-text {
+            color: var(--text-secondary);
+            font-size: 15px;
+        }
+
+        .drop-zone-hint {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-info {
+            display: none;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .file-info.visible {
+            display: block;
+        }
+
+        .file-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 14px;
+        }
+
+        .file-info-label {
+            color: var(--text-muted);
+        }
+
+        .file-info-value {
+            color: var(--text-primary);
+            font-family: 'SF Mono', Monaco, monospace;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .form-hint {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-value {
+            min-width: 48px;
+            text-align: right;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 15px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        select:focus {
+            border-color: var(--accent);
+        }
+
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toggle-group:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-label {
+            font-size: 14px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 48px;
+            height: 28px;
+            background: var(--bg-tertiary);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .toggle.active {
+            background: var(--accent);
+        }
+
+        .toggle-knob {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle.active .toggle-knob {
+            transform: translateX(20px);
+        }
+
+        .seed-input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 14px;
+            font-family: 'SF Mono', Monaco, monospace;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .seed-input:focus {
+            border-color: var(--accent);
+        }
+
+        .seed-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 28px;
+            font-size: 15px;
+            font-weight: 500;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            opacity: 0.9;
+        }
+
+        .progress-container {
+            display: none;
+            margin-top: 16px;
+        }
+
+        .progress-container.visible {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+
+        .progress-text {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .output-section {
+            display: none;
+        }
+
+        .output-section.visible {
+            display: block;
+        }
+
+        .output-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: var(--bg-tertiary);
+            padding: 16px;
+            border-radius: var(--radius-sm);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .output-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .output-actions .btn {
+            flex: 1;
+        }
+
+        .hex-preview {
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            margin-top: 16px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+
+        .hex-row {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 8px;
+        }
+
+        .hex-label {
+            color: var(--text-muted);
+            min-width: 60px;
+        }
+
+        .hex-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .hex-byte {
+            color: var(--text-secondary);
+        }
+
+        .hex-byte.changed {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .warning-box {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .warning-title {
+            color: var(--warning);
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .warning-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid var(--accent);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            margin-top: 32px;
+        }
+
+        .info-title {
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .info-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .safari-notice {
+            display: none;
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: var(--radius-sm);
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: var(--warning);
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 24px 16px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .output-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .output-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔨 文件损坏工具</h1>
+            <p class="subtitle">纯前端文件破坏生成器，用于测试与教学</p>
+        </header>
+
+        <div class="safari-notice" id="safariNotice">
+            ⚠️ 检测到您正在使用 Safari 浏览器，部分功能可能存在差异。建议使用 Chrome / Edge / Firefox 以获得最佳体验。
+        </div>
+
+        <div class="warning-box">
+            <div class="warning-title">
+                <span>⚠️</span>
+                <span>重要提示</span>
+            </div>
+            <div class="warning-text">
+                本工具仅用于测试、教学和数据容错演练目的。损坏后的文件可能无法恢复，请务必在文件副本上操作。用户需对使用本工具的行为负责。
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">选择文件</div>
+            <div class="drop-zone" id="dropZone">
+                <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <div class="drop-zone-text">拖拽文件到此处，或点击选择</div>
+                <div class="drop-zone-hint">支持任意文件格式</div>
+            </div>
+            <input type="file" class="file-input" id="fileInput">
+            <div class="file-info" id="fileInfo">
+                <div class="file-info-row">
+                    <span class="file-info-label">文件名</span>
+                    <span class="file-info-value" id="fileName">-</span>
+                </div>
+                <div class="file-info-row">
+                    <span class="file-info-label">大小</span>
+                    <span class="file-info-value" id="fileSize">-</span>
+                </div>
+                <div class="file-info-row">
+                    <span class="file-info-label">类型</span>
+                    <span class="file-info-value" id="fileType">-</span>
+                </div>
+                <div class="file-info-row">
+                    <span class="file-info-label">修改时间</span>
+                    <span class="file-info-value" id="fileModified">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">损坏设置</div>
+            
+            <div class="form-group">
+                <label class="form-label">损坏程度</label>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="corruptLevel" min="0" max="100" value="10">
+                    <span class="slider-value" id="corruptLevelValue">10%</span>
+                </div>
+                <div class="form-hint" id="corruptLevelHint">轻度损坏：修改少量字节，文件可能仍可部分打开</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">损坏策略</label>
+                <select id="corruptStrategy">
+                    <option value="random">随机翻转字节 - 随机位置替换为随机值</option>
+                    <option value="segment">区段破坏 - 连续区段覆写随机数据</option>
+                    <option value="header">头部/尾部破坏 - 优先破坏文件头尾</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">随机种子（可选）</label>
+                <input type="text" class="seed-input" id="seedInput" placeholder="留空使用真随机，输入数字可复现结果">
+                <div class="form-hint">输入相同种子可生成相同的损坏结果</div>
+            </div>
+
+            <div class="form-group">
+                <div class="toggle-group">
+                    <span class="toggle-label">保留文件大小</span>
+                    <div class="toggle active" id="toggleSize" data-active="true">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+                <div class="toggle-group">
+                    <span class="toggle-label">保持扩展名</span>
+                    <div class="toggle active" id="toggleExtension" data-active="true">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" id="corruptBtn" disabled>
+            <span>🔨</span>
+            <span>开始损坏并生成下载</span>
+        </button>
+
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">处理中...</div>
+        </div>
+
+        <div class="output-section" id="outputSection">
+            <div class="card">
+                <div class="card-title">处理结果</div>
+                
+                <div class="output-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="statTime">-</div>
+                        <div class="stat-label">处理耗时</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statBytes">-</div>
+                        <div class="stat-label">修改字节数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statPercent">-</div>
+                        <div class="stat-label">修改比例</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statSeed">-</div>
+                        <div class="stat-label">随机种子</div>
+                    </div>
+                </div>
+
+                <div class="output-actions">
+                    <a class="btn btn-primary" id="downloadBtn" download>
+                        <span>📥</span>
+                        <span>下载损坏文件</span>
+                    </a>
+                    <button class="btn btn-secondary" id="regenerateBtn">
+                        <span>🔄</span>
+                        <span>重新生成</span>
+                    </button>
+                </div>
+
+                <div class="hex-preview" id="hexPreview">
+                    <div class="hex-row">
+                        <span class="hex-label">原始前64字节:</span>
+                        <div class="hex-content" id="hexOriginal"></div>
+                    </div>
+                    <div class="hex-row">
+                        <span class="hex-label">损坏后前64字节:</span>
+                        <div class="hex-content" id="hexCorrupted"></div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 16px;">
+                    <button class="btn btn-danger" id="resetBtn">
+                        <span>↩️</span>
+                        <span>重置 / 恢复原文件</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <div class="info-title">🔒 隐私说明</div>
+            <div class="info-text">
+                本工具完全在您的浏览器本地运行，<strong>不会上传任何文件到服务器</strong>。所有文件处理均使用浏览器原生 API（File、FileReader、Blob）在本地完成，无需网络连接即可使用。您的文件数据始终保留在您的设备上。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const LARGE_FILE_THRESHOLD = 200 * 1024 * 1024;
+
+            const elements = {
+                dropZone: document.getElementById('dropZone'),
+                fileInput: document.getElementById('fileInput'),
+                fileInfo: document.getElementById('fileInfo'),
+                fileName: document.getElementById('fileName'),
+                fileSize: document.getElementById('fileSize'),
+                fileType: document.getElementById('fileType'),
+                fileModified: document.getElementById('fileModified'),
+                corruptLevel: document.getElementById('corruptLevel'),
+                corruptLevelValue: document.getElementById('corruptLevelValue'),
+                corruptLevelHint: document.getElementById('corruptLevelHint'),
+                corruptStrategy: document.getElementById('corruptStrategy'),
+                seedInput: document.getElementById('seedInput'),
+                toggleSize: document.getElementById('toggleSize'),
+                toggleExtension: document.getElementById('toggleExtension'),
+                corruptBtn: document.getElementById('corruptBtn'),
+                progressContainer: document.getElementById('progressContainer'),
+                progressFill: document.getElementById('progressFill'),
+                progressText: document.getElementById('progressText'),
+                outputSection: document.getElementById('outputSection'),
+                statTime: document.getElementById('statTime'),
+                statBytes: document.getElementById('statBytes'),
+                statPercent: document.getElementById('statPercent'),
+                statSeed: document.getElementById('statSeed'),
+                downloadBtn: document.getElementById('downloadBtn'),
+                regenerateBtn: document.getElementById('regenerateBtn'),
+                hexOriginal: document.getElementById('hexOriginal'),
+                hexCorrupted: document.getElementById('hexCorrupted'),
+                resetBtn: document.getElementById('resetBtn'),
+                safariNotice: document.getElementById('safariNotice')
+            };
+
+            let currentFile = null;
+            let originalData = null;
+            let corruptedData = null;
+            let currentBlobUrl = null;
+
+            if (new RegExp('Safari').test(navigator.userAgent) && !new RegExp('Chrome').test(navigator.userAgent)) {
+                elements.safariNotice.style.display = 'block';
+            }
+
+            class SeededRandom {
+                constructor(seed) {
+                    this.seed = seed % 2147483647;
+                    if (this.seed <= 0) this.seed += 2147483646;
+                }
+
+                next() {
+                    this.seed = (this.seed * 16807) % 2147483647;
+                    return this.seed;
+                }
+
+                nextFloat() {
+                    return (this.next() - 1) / 2147483646;
+                }
+
+                nextInt(min, max) {
+                    return Math.floor(this.nextFloat() * (max - min + 1)) + min;
+                }
+
+                nextByte() {
+                    return this.nextInt(0, 255);
+                }
+            }
+
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            function formatDate(date) {
+                return date.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+
+            function getRandomBytes(count) {
+                const bytes = new Uint8Array(count);
+                crypto.getRandomValues(bytes);
+                return bytes;
+            }
+
+            function getRandomInt(min, max) {
+                const range = max - min + 1;
+                const bytes = getRandomBytes(4);
+                const value = (bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24)) >>> 0;
+                return min + (value % range);
+            }
+
+            function updateCorruptLevelHint(level) {
+                let hint = '';
+                if (level === 0) {
+                    hint = '不损坏：输出与原文件完全一致';
+                } else if (level <= 10) {
+                    hint = '轻度损坏：修改少量字节，文件可能仍可部分打开';
+                } else if (level <= 30) {
+                    hint = '中度损坏：修改一定比例字节，文件大概率无法正常打开';
+                } else if (level <= 60) {
+                    hint = '重度损坏：大量字节被修改，文件基本无法使用';
+                } else if (level <= 90) {
+                    hint = '严重损坏：绝大部分数据被破坏';
+                } else {
+                    hint = '最大破坏：尽可能多的字节被修改，文件完全不可用';
+                }
+                elements.corruptLevelHint.textContent = hint;
+            }
+
+            function calculateBytesToModify(fileSize, level) {
+                if (level === 0) return 0;
+                if (fileSize === 0) return 0;
+
+                const minBytes = 1;
+                const maxRatio = 0.5 + (level / 100) * 0.5;
+                const targetRatio = (level / 100) * maxRatio;
+                let bytesToModify = Math.floor(fileSize * targetRatio);
+                
+                return Math.max(minBytes, bytesToModify);
+            }
+
+            function corruptRandomBytes(data, bytesToModify, rng) {
+                const length = data.length;
+                const modified = new Set();
+                
+                while (modified.size < bytesToModify && modified.size < length) {
+                    let index;
+                    if (rng) {
+                        index = rng.nextInt(0, length - 1);
+                    } else {
+                        index = getRandomInt(0, length - 1);
+                    }
+                    
+                    if (!modified.has(index)) {
+                        modified.add(index);
+                        if (rng) {
+                            data[index] = rng.nextByte();
+                        } else {
+                            data[index] = getRandomBytes(1)[0];
+                        }
+                    }
+                }
+                
+                return modified.size;
+            }
+
+            function corruptSegments(data, bytesToModify, rng) {
+                const length = data.length;
+                if (length === 0) return 0;
+                
+                let totalModified = 0;
+                const numSegments = Math.max(1, Math.floor(bytesToModify / 100));
+                const avgSegmentSize = Math.ceil(bytesToModify / numSegments);
+                
+                for (let i = 0; i < numSegments && totalModified < bytesToModify; i++) {
+                    let start;
+                    if (rng) {
+                        start = rng.nextInt(0, length - 1);
+                    } else {
+                        start = getRandomInt(0, length - 1);
+                    }
+                    
+                    let segmentSize;
+                    if (rng) {
+                        segmentSize = rng.nextInt(1, avgSegmentSize * 2);
+                    } else {
+                        segmentSize = getRandomInt(1, avgSegmentSize * 2);
+                    }
+                    segmentSize = Math.min(segmentSize, bytesToModify - totalModified, length - start);
+                    
+                    const useZero = rng ? rng.nextFloat() < 0.3 : Math.random() < 0.3;
+                    
+                    for (let j = 0; j < segmentSize; j++) {
+                        if (useZero) {
+                            data[start + j] = 0x00;
+                        } else if (rng) {
+                            data[start + j] = rng.nextByte();
+                        } else {
+                            data[start + j] = getRandomBytes(1)[0];
+                        }
+                    }
+                    
+                    totalModified += segmentSize;
+                }
+                
+                return totalModified;
+            }
+
+            function corruptHeaderFooter(data, bytesToModify, rng) {
+                const length = data.length;
+                if (length === 0) return 0;
+                
+                const maxHeaderSize = Math.min(65536, Math.floor(length * 0.3));
+                const maxFooterSize = Math.min(65536, Math.floor(length * 0.2));
+                
+                const headerBytes = Math.floor(bytesToModify * 0.6);
+                const footerBytes = bytesToModify - headerBytes;
+                
+                let totalModified = 0;
+                
+                const headerEnd = Math.min(maxHeaderSize, length);
+                const headerToModify = Math.min(headerBytes, headerEnd);
+                
+                for (let i = 0; i < headerToModify; i++) {
+                    let index;
+                    if (rng) {
+                        index = rng.nextInt(0, headerEnd - 1);
+                        data[index] = rng.nextByte();
+                    } else {
+                        index = getRandomInt(0, headerEnd - 1);
+                        data[index] = getRandomBytes(1)[0];
+                    }
+                }
+                totalModified += headerToModify;
+                
+                if (length > maxHeaderSize) {
+                    const footerStart = Math.max(0, length - maxFooterSize);
+                    const footerToModify = Math.min(footerBytes, length - footerStart);
+                    
+                    for (let i = 0; i < footerToModify; i++) {
+                        let index;
+                        if (rng) {
+                            index = rng.nextInt(footerStart, length - 1);
+                            data[index] = rng.nextByte();
+                        } else {
+                            index = getRandomInt(footerStart, length - 1);
+                            data[index] = getRandomBytes(1)[0];
+                        }
+                    }
+                    totalModified += footerToModify;
+                }
+                
+                return totalModified;
+            }
+
+            async function corruptFile(file, level, strategy, seedStr, keepSize) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    
+                    reader.onload = async function(e) {
+                        const startTime = performance.now();
+                        
+                        originalData = new Uint8Array(e.target.result);
+                        let data = new Uint8Array(originalData);
+                        
+                        let rng = null;
+                        let usedSeed = '';
+                        
+                        if (seedStr && seedStr.trim() !== '') {
+                            const seedNum = parseInt(seedStr.trim(), 10);
+                            if (!isNaN(seedNum)) {
+                                rng = new SeededRandom(seedNum);
+                                usedSeed = seedNum.toString();
+                            }
+                        }
+                        
+                        if (!usedSeed) {
+                            const randomSeedBytes = getRandomBytes(4);
+                            const randomSeed = (randomSeedBytes[0] | (randomSeedBytes[1] << 8) | (randomSeedBytes[2] << 16) | (randomSeedBytes[3] << 24)) >>> 0;
+                            usedSeed = randomSeed.toString();
+                        }
+                        
+                        const bytesToModify = calculateBytesToModify(data.length, level);
+                        let actualModified = 0;
+                        
+                        if (level > 0 && data.length > 0) {
+                            updateProgress(10, '正在处理数据...');
+                            
+                            await new Promise(r => requestAnimationFrame(r));
+                            
+                            switch (strategy) {
+                                case 'random':
+                                    actualModified = corruptRandomBytes(data, bytesToModify, rng);
+                                    break;
+                                case 'segment':
+                                    actualModified = corruptSegments(data, bytesToModify, rng);
+                                    break;
+                                case 'header':
+                                    actualModified = corruptHeaderFooter(data, bytesToModify, rng);
+                                    break;
+                                default:
+                                    actualModified = corruptRandomBytes(data, bytesToModify, rng);
+                            }
+                            
+                            updateProgress(70, '正在生成文件...');
+                        }
+                        
+                        if (!keepSize && level > 0) {
+                            const action = rng ? rng.nextFloat() : Math.random();
+                            if (action < 0.3 && data.length > 100) {
+                                const truncateAmount = Math.floor(data.length * (level / 100) * 0.1);
+                                data = data.slice(0, data.length - truncateAmount);
+                            } else if (action > 0.7) {
+                                const appendAmount = Math.floor(data.length * (level / 100) * 0.05);
+                                const appendData = rng ? 
+                                    new Uint8Array(appendAmount).map(() => rng.nextByte()) :
+                                    getRandomBytes(appendAmount);
+                                const newData = new Uint8Array(data.length + appendAmount);
+                                newData.set(data);
+                                newData.set(appendData, data.length);
+                                data = newData;
+                            }
+                        }
+                        
+                        corruptedData = data;
+                        
+                        updateProgress(90, '正在准备下载...');
+                        
+                        const endTime = performance.now();
+                        
+                        resolve({
+                            data: data,
+                            time: endTime - startTime,
+                            bytesModified: actualModified,
+                            percentModified: data.length > 0 ? (actualModified / originalData.length * 100).toFixed(2) : 0,
+                            seed: usedSeed
+                        });
+                    };
+                    
+                    reader.onerror = function() {
+                        reject(new Error('文件读取失败'));
+                    };
+                    
+                    reader.readAsArrayBuffer(file);
+                });
+            }
+
+            function generateDownloadFilename(originalName, keepExtension) {
+                const timestamp = Date.now().toString(36);
+                const dotIndex = originalName.lastIndexOf('.');
+                
+                if (dotIndex === -1) {
+                    return originalName + '_corrupted_' + timestamp;
+                }
+                
+                const name = originalName.substring(0, dotIndex);
+                const ext = originalName.substring(dotIndex);
+                
+                if (keepExtension) {
+                    return name + '_corrupted_' + timestamp + ext;
+                } else {
+                    return name + '_corrupted_' + timestamp + '.bin';
+                }
+            }
+
+            function bytesToHex(bytes, maxLength) {
+                const len = Math.min(bytes.length, maxLength);
+                const result = [];
+                for (let i = 0; i < len; i++) {
+                    result.push(bytes[i].toString(16).padStart(2, '0').toUpperCase());
+                }
+                return result;
+            }
+
+            function renderHexPreview() {
+                if (!originalData || !corruptedData) return;
+                
+                const originalHex = bytesToHex(originalData, 64);
+                const corruptedHex = bytesToHex(corruptedData, 64);
+                
+                elements.hexOriginal.innerHTML = originalHex.map((hex, i) => {
+                    return '<span class="hex-byte">' + hex + '</span>';
+                }).join('');
+                
+                elements.hexCorrupted.innerHTML = corruptedHex.map((hex, i) => {
+                    const changed = i < originalHex.length && hex !== originalHex[i];
+                    return '<span class="hex-byte' + (changed ? ' changed' : '') + '">' + hex + '</span>';
+                }).join('');
+            }
+
+            function updateProgress(percent, text) {
+                elements.progressFill.style.width = percent + '%';
+                elements.progressText.textContent = text;
+            }
+
+            function showProgress() {
+                elements.progressContainer.classList.add('visible');
+                updateProgress(0, '准备中...');
+            }
+
+            function hideProgress() {
+                elements.progressContainer.classList.remove('visible');
+            }
+
+            function showOutput(result) {
+                elements.statTime.textContent = result.time.toFixed(0) + 'ms';
+                elements.statBytes.textContent = result.bytesModified.toLocaleString();
+                elements.statPercent.textContent = result.percentModified + '%';
+                elements.statSeed.textContent = result.seed;
+                
+                if (currentBlobUrl) {
+                    URL.revokeObjectURL(currentBlobUrl);
+                }
+                
+                const mimeType = currentFile.type || 'application/octet-stream';
+                const blob = new Blob([result.data], { type: mimeType });
+                currentBlobUrl = URL.createObjectURL(blob);
+                
+                const keepExtension = elements.toggleExtension.dataset.active === 'true';
+                const downloadName = generateDownloadFilename(currentFile.name, keepExtension);
+                
+                elements.downloadBtn.href = currentBlobUrl;
+                elements.downloadBtn.download = downloadName;
+                
+                renderHexPreview();
+                
+                elements.outputSection.classList.add('visible');
+            }
+
+            function hideOutput() {
+                elements.outputSection.classList.remove('visible');
+                if (currentBlobUrl) {
+                    URL.revokeObjectURL(currentBlobUrl);
+                    currentBlobUrl = null;
+                }
+            }
+
+            function handleFileSelect(file) {
+                currentFile = file;
+                originalData = null;
+                corruptedData = null;
+                hideOutput();
+                
+                elements.fileName.textContent = file.name;
+                elements.fileSize.textContent = formatFileSize(file.size);
+                elements.fileType.textContent = file.type || '未知类型';
+                elements.fileModified.textContent = file.lastModified ? formatDate(new Date(file.lastModified)) : '未知';
+                
+                elements.fileInfo.classList.add('visible');
+                elements.corruptBtn.disabled = false;
+            }
+
+            async function handleCorrupt() {
+                if (!currentFile) return;
+                
+                if (currentFile.size > LARGE_FILE_THRESHOLD) {
+                    const confirmed = confirm(
+                        '警告：所选文件较大（' + formatFileSize(currentFile.size) + '），处理可能需要较长时间。是否继续？'
+                    );
+                    if (!confirmed) return;
+                }
+                
+                const level = parseInt(elements.corruptLevel.value, 10);
+                const strategy = elements.corruptStrategy.value;
+                const seed = elements.seedInput.value;
+                const keepSize = elements.toggleSize.dataset.active === 'true';
+                
+                elements.corruptBtn.disabled = true;
+                showProgress();
+                
+                try {
+                    const result = await corruptFile(currentFile, level, strategy, seed, keepSize);
+                    updateProgress(100, '处理完成！');
+                    
+                    await new Promise(r => setTimeout(r, 300));
+                    hideProgress();
+                    showOutput(result);
+                } catch (error) {
+                    alert('处理失败：' + error.message);
+                    hideProgress();
+                } finally {
+                    elements.corruptBtn.disabled = false;
+                }
+            }
+
+            elements.dropZone.addEventListener('click', function() {
+                elements.fileInput.click();
+            });
+
+            elements.dropZone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                elements.dropZone.classList.add('dragover');
+            });
+
+            elements.dropZone.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                elements.dropZone.classList.remove('dragover');
+            });
+
+            elements.dropZone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                elements.dropZone.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            elements.fileInput.addEventListener('change', function(e) {
+                const files = e.target.files;
+                if (files.length > 0) {
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            elements.corruptLevel.addEventListener('input', function() {
+                const value = parseInt(this.value, 10);
+                elements.corruptLevelValue.textContent = value + '%';
+                updateCorruptLevelHint(value);
+            });
+
+            [elements.toggleSize, elements.toggleExtension].forEach(function(toggle) {
+                toggle.addEventListener('click', function() {
+                    const isActive = this.dataset.active === 'true';
+                    this.dataset.active = (!isActive).toString();
+                    this.classList.toggle('active', !isActive);
+                });
+            });
+
+            elements.corruptBtn.addEventListener('click', handleCorrupt);
+
+            elements.regenerateBtn.addEventListener('click', function() {
+                elements.seedInput.value = '';
+                handleCorrupt();
+            });
+
+            elements.resetBtn.addEventListener('click', function() {
+                if (originalData && currentFile) {
+                    corruptedData = new Uint8Array(originalData);
+                    hideOutput();
+                    alert('已重置为原始文件状态，可重新进行损坏操作。');
+                }
+            });
+
+            updateCorruptLevelHint(10);
+        })();
+    </script>
+</body>
+</html>
